@@ -398,3 +398,96 @@ this.gameObjects.remove(foodItem)
 this.foods.remove(foodItem)
 ```
 
+
+## Step 7 - Game Controller
+It is time to let the player avoid the obstacles. We are going to add a Game Controller, so that Leo can jump above the obstacles.
+
+Compose Game Development Kit provides a few game controllers and we are going to use the `DirectionGameController`. It offers 4 directions (up, down, left, right). We will use only the Up key to make Leo jump.
+
+
+### Adding the Game Controller
+So let's head to `LeoTales.kt` and create our directional controller and add it to the controller of the game.
+
+```
+val directionGameController = DirectionGameController(
+            upCallback = {
+                //TODO: Add jump here
+            })
+            
+this.gameControllers.add(directionGameController)
+```
+
+### Handling the key press
+In the previous step, we add the game controller and declared the upCallback. This will be called whenever the Up key is pressed.
+
+Now we need to action, in our case we have only one game object that needs to react to Up, it is Leo.
+
+We are going to create a dummy Jump function for Leo, so that we can call it in the call back.
+
+```
+class Leo: ImageCGDKObject(...) {
+    fun jump() {
+        
+    }
+}
+```
+
+In our callback, we are going to call `jump()`
+```
+upCallback = {
+    leo.jump()
+}
+```
+
+and finally, we need to fill up the `jump()` function so that our Leo can jump. We can use the `AnimationHelper`. The distance we jump, must be higher than the height of the obstacle, which is `50`.
+
+```
+fun jump() {
+	AnimationHelper.jump(listOf(this), distance = 75, AnimationHelper.SPEED_NORMAL)
+}
+```
+
+### Wiring with UI
+The key events are coming through the UI (Compose), so we need to link our `ui/Game.kt` with `game/LeoTales.kt`. 
+
+`GameCanvas` is takes one argument for game controllers `keyboardHandler`. This need to be provided by `LeoTales` by implementing the `ProvideDirectionalController`
+
+Let's start with that and head to `LeoTales.kt`
+
+```
+class LeoTales : CGDKGame(), ProvideDirectionalController {
+
+...
+    override fun getDirectionalController(): IDirectionGameController {
+        return this.gameControllers.first { it is IDirectionGameController } as IDirectionGameController
+    }
+```
+
+So now in `ui/Game`, we can set the `keyboardHandler`:
+
+```
+GameCanvas(
+    keyboardHandler = KeyboardDirectionControllerHelper(game.getDirectionalController())
+)
+```
+
+### Tweaking the values
+Leo can jump but we need to adjust the values in order to get the game playable.
+
+We can start with calculating the minimum speed given the size of an obstacle and the parameters of the jump.
+
+Lets set jump to 120, which mean the Leo is going to travel at 120px per seconds. 
+
+Given while Leo is in the air, the obstacle need to pass below, we need the speed to be at least 120.
+
+
+
+We first going to increase the speed for `horizontalAutoScroll` to `130`, that will make the decor, food and obstacle move faster.
+
+We need to adjust Leo' size, given the obstacle is `25` large, our hero should get closer to this size.
+
+```
+class Leo: ImageCGDKObject("leo.png", size=Vector2(25.0, 17.0)) {
+```
+
+
